@@ -1,0 +1,12 @@
+target
+data
+.git
+.github
+docs
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+docker-compose*.yml
+compose.yaml

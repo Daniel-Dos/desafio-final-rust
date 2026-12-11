@@ -1,0 +1,19 @@
+# Artefatos de build do Cargo
+/target/
+
+# Banco SQLite local
+/data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
+# Ambiente local
+.env
+.env.*
+
+# Editor e sistema operacional
+.idea/
+.vscode/
+*.swp
+.DS_Store
