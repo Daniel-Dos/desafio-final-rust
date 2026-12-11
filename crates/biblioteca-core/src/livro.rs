@@ -246,7 +246,7 @@ mod tests {
 
     #[test]
     fn acumula_erros_de_todos_os_campos() {
-        let erro = NovoLivro::novo("", "abc", (ANO_MINIMO - 1) as i32, autor_id(), ANO_ATUAL)
+        let erro = NovoLivro::novo("", "abc", ANO_MINIMO - 1, autor_id(), ANO_ATUAL)
             .expect_err("todos os campos inválidos");
 
         match erro {
