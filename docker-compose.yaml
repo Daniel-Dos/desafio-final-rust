@@ -1,0 +1,19 @@
+services:
+  api:
+    build:
+      context: .
+      target: biblioteca-api
+    ports:
+      - "8080:8080"
+    environment:
+      - DATABASE_URL=sqlite:///data/biblioteca.db
+      - APP_ADDR=0.0.0.0:8080
+      - RUST_LOG=info
+      - APP_ENV=development
+    volumes:
+      - data:/data
+    restart: unless-stopped
+
+volumes:
+  data:
+    driver: local
