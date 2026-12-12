@@ -27,6 +27,17 @@ async fn health_ready_responde_200_com_banco_disponivel() {
 }
 
 #[tokio::test]
+async fn health_ready_devolve_503_com_banco_indisponivel() {
+    let app = AppTeste::nova().await;
+    app.pool.close().await;
+
+    let resposta = get(&app, "/health/ready").await;
+
+    assert_eq!(resposta.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(resposta.texto, "indisponivel");
+}
+
+#[tokio::test]
 async fn metrics_expoe_formato_prometheus() {
     let app = AppTeste::nova().await;
 

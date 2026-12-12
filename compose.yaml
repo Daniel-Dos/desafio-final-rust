@@ -9,9 +9,15 @@ services:
       - DATABASE_URL=sqlite:///data/biblioteca.db
       - APP_ADDR=0.0.0.0:8080
       - RUST_LOG=info
-      - APP_ENV=development
+      - APP_ENV=production
     volumes:
       - data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health/ready"]
+      interval: 30s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
     restart: unless-stopped
 
 volumes:

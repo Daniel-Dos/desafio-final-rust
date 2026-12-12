@@ -32,16 +32,22 @@ struct LivroLinha {
     disponivel: i64,
 }
 
-impl From<LivroLinha> for Livro {
-    fn from(linha: LivroLinha) -> Self {
-        Self {
+impl TryFrom<LivroLinha> for Livro {
+    type Error = ErroRepositorio;
+
+    fn try_from(linha: LivroLinha) -> Result<Self, Self::Error> {
+        // O ano é validado no core, mas um banco editado à mão não pode virar
+        // `0` silenciosamente: devolvemos erro de repositório e 500 no cliente.
+        let ano = i32::try_from(linha.ano).map_err(|_| ErroRepositorio::Ano(linha.ano))?;
+
+        Ok(Self {
             id: LivroId::novo(linha.id),
             titulo: linha.titulo,
             isbn: linha.isbn,
-            ano: i32::try_from(linha.ano).unwrap_or_default(),
+            ano,
             autor_id: AutorId::novo(linha.autor_id),
             disponivel: linha.disponivel != 0,
-        }
+        })
     }
 }
 
@@ -81,7 +87,7 @@ pub async fn buscar(
     .fetch_optional(&mut *conexao)
     .await?;
 
-    Ok(linha.map(Livro::from))
+    linha.map(Livro::try_from).transpose()
 }
 
 /// Lista livros aplicando filtros opcionais.
@@ -137,7 +143,10 @@ pub async fn listar(
         .fetch_all(&mut *conexao)
         .await?;
 
-    Ok(linhas.into_iter().map(Livro::from).collect())
+    linhas
+        .into_iter()
+        .map(Livro::try_from)
+        .collect::<Result<Vec<_>, ErroRepositorio>>()
 }
 
 /// Substitui um livro existente e informa se alguma linha foi alterada.

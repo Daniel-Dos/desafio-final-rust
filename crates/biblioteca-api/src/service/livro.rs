@@ -15,7 +15,7 @@ impl Servico {
 
         let mut conexao = self.pool.acquire().await?;
         if !repo_autor::existe(&mut conexao, autor_id.valor()).await? {
-            return Err(ErroDominio::nao_encontrado(Recurso::Autor, autor_id.valor()).into());
+            return Err(autor_inexistente(autor_id.valor()));
         }
         if repo::isbn_em_uso(&mut conexao, novo.isbn(), None).await? {
             return Err(ErroDominio::conflito(Conflito::IsbnDuplicado).into());
@@ -29,7 +29,7 @@ impl Servico {
                 return Err(ErroDominio::conflito(Conflito::IsbnDuplicado).into());
             }
             Err(erro) if erro.eh_violacao_estrangeira() => {
-                return Err(ErroDominio::nao_encontrado(Recurso::Autor, autor_id.valor()).into());
+                return Err(autor_inexistente(autor_id.valor()));
             }
             Err(erro) => return Err(erro.into()),
         };
@@ -83,7 +83,7 @@ impl Servico {
             return Err(ErroDominio::nao_encontrado(Recurso::Livro, id.valor()).into());
         }
         if !repo_autor::existe(&mut conexao, autor_id.valor()).await? {
-            return Err(ErroDominio::nao_encontrado(Recurso::Autor, autor_id.valor()).into());
+            return Err(autor_inexistente(autor_id.valor()));
         }
         if repo::isbn_em_uso(&mut conexao, dados.isbn(), Some(id.valor())).await? {
             return Err(ErroDominio::conflito(Conflito::IsbnDuplicado).into());
@@ -97,7 +97,7 @@ impl Servico {
                 return Err(ErroDominio::conflito(Conflito::IsbnDuplicado).into());
             }
             Err(erro) if erro.eh_violacao_estrangeira() => {
-                return Err(ErroDominio::nao_encontrado(Recurso::Autor, autor_id.valor()).into());
+                return Err(autor_inexistente(autor_id.valor()));
             }
             Err(erro) => return Err(erro.into()),
         }
@@ -129,4 +129,12 @@ impl Servico {
 
         Ok(())
     }
+}
+
+/// `autorId` precisa existir: é violação de regra de negócio (422), não 404.
+///
+/// O status 404 fica reservado para o id do próprio livro no path; um autor
+/// inexistente no corpo é um campo inválido e aparece em `errors`.
+fn autor_inexistente(id: i64) -> ErroServico {
+    ErroDominio::validacao("autorId", format!("autor {id} não encontrado")).into()
 }

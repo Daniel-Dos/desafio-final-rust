@@ -33,7 +33,7 @@ Docker.
 - criar livro com título obrigatório (máx. 200), ISBN com 10 ou 13 dígitos
   (hífens e espaços removidos) e ano entre 1500 e o ano corrente;
 - garantir ISBN único;
-- exigir autor existente;
+- exigir autor existente (422 com `autorId` em `errors`);
 - calcular `disponivel` pela ausência de empréstimo ativo;
 - listar livros filtrando por `autorId`, `disponivel` e `q` (título ou ISBN);
 - consultar livro por identificador;

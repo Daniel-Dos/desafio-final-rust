@@ -29,7 +29,7 @@ responsabilidades, não apenas um CRUD.
   - título obrigatório, com espaços removidos, no máximo 200 caracteres;
   - ISBN com 10 ou 13 dígitos após remover hífens e espaços;
   - ano entre 1500 e o ano atual;
-  - autor precisa existir;
+  - autor precisa existir (422 com `autorId` no array `errors`);
   - ISBN único;
   - `disponivel` é calculado pela ausência de empréstimo ativo.
 - Não é permitido remover livro que possui qualquer empréstimo (409), para
@@ -153,7 +153,8 @@ Base: `http://127.0.0.1:8080`
 - 409 para conflito: ISBN duplicado, livro indisponível, autor com livros,
   livro com empréstimos, empréstimo já devolvido.
 - 415 para `Content-Type` diferente de `application/json`.
-- 422 para validação de regra de negócio.
+- 422 para validação de regra de negócio, incluindo `autorId` inexistente em
+  livro;
 - 500 para falha inesperada, sem vazar detalhes internos.
 
 Erros devem usar `application/problem+json` (RFC 9457) com `type`, `title`,

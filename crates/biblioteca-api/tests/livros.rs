@@ -75,7 +75,7 @@ async fn rejeita_livro_invalido_listando_todos_os_campos() {
 }
 
 #[tokio::test]
-async fn rejeita_autor_inexistente_com_404() {
+async fn rejeita_autor_inexistente_com_422() {
     let app = AppTeste::nova().await;
 
     let resposta = post_json(
@@ -85,8 +85,8 @@ async fn rejeita_autor_inexistente_com_404() {
     )
     .await;
 
-    assert_eq!(resposta.status, StatusCode::NOT_FOUND);
-    assert_eq!(resposta.json()["detail"], "autor 99 não encontrado");
+    assert_eq!(resposta.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(resposta.json()["errors"][0]["campo"], "autorId");
 }
 
 #[tokio::test]
@@ -154,6 +154,23 @@ async fn atualiza_livro() {
     let corpo = resposta.json();
     assert_eq!(corpo["titulo"], "Dom Casmurro (edição revisada)");
     assert_eq!(corpo["isbn"], "9788535910664");
+}
+
+#[tokio::test]
+async fn atualiza_para_autor_inexistente_devolve_422() {
+    let app = AppTeste::nova().await;
+    let autor = criar_autor(&app, "Machado de Assis").await;
+    let livro = criar_livro(&app, "Dom Casmurro", "9788535910663", 1899, autor).await;
+
+    let resposta = put_json(
+        &app,
+        &format!("/livros/{livro}"),
+        json!({ "titulo": "Dom Casmurro", "isbn": "9788535910663", "ano": 1899, "autorId": 99 }),
+    )
+    .await;
+
+    assert_eq!(resposta.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(resposta.json()["errors"][0]["campo"], "autorId");
 }
 
 #[tokio::test]

@@ -18,6 +18,9 @@ pub enum ErroRepositorio {
     /// Data gravada fora do formato RFC 3339.
     #[error("data inválida no banco de dados: {0}")]
     Data(#[from] chrono::ParseError),
+    /// Ano gravado fora do intervalo representável por `i32`.
+    #[error("ano inválido no banco de dados: {0}")]
+    Ano(i64),
 }
 
 impl ErroRepositorio {

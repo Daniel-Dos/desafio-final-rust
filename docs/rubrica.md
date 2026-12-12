@@ -12,7 +12,7 @@ onde ele é atendido nesta solução de referência.
 | D2 | Autor com livros não pode ser removido (409) | 4 | `service/autor.rs`, teste `remove_autor_com_livros_devolve_409` | ✅ |
 | D3 | Título obrigatório até 200 e ano entre 1500 e o atual | 4 | `core/src/livro.rs` | ✅ |
 | D4 | ISBN normalizado com 10/13 dígitos e único | 5 | `core/src/livro.rs`, `repo/livro.rs`, teste de 409 | ✅ |
-| D5 | Autor precisa existir ao criar/atualizar livro (404) | 3 | `service/livro.rs` | ✅ |
+| D5 | Autor precisa existir ao criar/atualizar livro (422 com `autorId` em `errors`) | 3 | `service/livro.rs`, testes dedicados | ✅ |
 | D6 | `disponivel` derivado de empréstimo ativo | 4 | `repo/livro.rs` (`NOT EXISTS`) | ✅ |
 | D7 | Livro com empréstimo não pode ser removido (409) | 4 | `service/livro.rs`, teste dedicado | ✅ |
 | D8 | Prazo no futuro e até 60 dias | 3 | `core/src/emprestimo.rs` | ✅ |

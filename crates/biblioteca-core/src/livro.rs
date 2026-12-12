@@ -173,6 +173,9 @@ impl AtualizarLivro {
 }
 
 /// Remove hífens e espaços e exige 10 ou 13 dígitos.
+///
+/// O contrato do desafio pede apenas dígitos, então o `X` do dígito
+/// verificador de ISBN-10 é recusado de propósito.
 fn validar_isbn(validador: &mut Validador, isbn: &str) -> String {
     let normalizado: String = isbn
         .chars()
