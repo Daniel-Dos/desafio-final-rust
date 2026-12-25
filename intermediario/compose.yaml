@@ -1,0 +1,56 @@
+name: biblioteca-intermediario
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: biblioteca
+      POSTGRES_PASSWORD: biblioteca
+      POSTGRES_DB: biblioteca
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/10-app-role.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U biblioteca -d biblioteca"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      APP_ADDR: 0.0.0.0:8080
+      DATABASE_URL: postgres://biblioteca_app:biblioteca_app@postgres:5432/biblioteca
+      MIGRATE_DATABASE_URL: postgres://biblioteca:biblioteca@postgres:5432/biblioteca
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2f
+      JWT_SECRET: troque-este-segredo-por-um-de-pelo-menos-32-bytes
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-troque-esta-senha-forte}
+      RUST_LOG: info
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:

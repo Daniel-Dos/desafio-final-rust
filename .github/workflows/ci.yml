@@ -9,9 +9,12 @@ permissions:
   contents: read
 
 jobs:
-  qualidade:
-    name: fmt, clippy e testes
+  basico:
+    name: básico — fmt, clippy e testes
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: basico
     steps:
       - uses: actions/checkout@v5
 
@@ -23,6 +26,8 @@ jobs:
 
       - name: Cache do Cargo
         uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: basico
 
       - name: Formatação
         run: cargo fmt --all -- --check
@@ -32,3 +37,88 @@ jobs:
 
       - name: Testes
         run: cargo test --workspace
+
+  intermediario:
+    name: intermediário — fmt, clippy, testes e deny
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: intermediario
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: biblioteca
+          POSTGRES_PASSWORD: biblioteca
+          POSTGRES_DB: biblioteca
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U biblioteca -d biblioteca"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4-management-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: guest
+          RABBITMQ_DEFAULT_PASS: guest
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      # A API roda com a role de menor privilégio; os testes usam a role
+      # administradora apenas para TRUNCATE e migrations.
+      TEST_DATABASE_URL: postgres://biblioteca_app:biblioteca_app@localhost:5432/biblioteca
+      TEST_MIGRATE_DATABASE_URL: postgres://biblioteca:biblioteca@localhost:5432/biblioteca
+      TEST_RABBITMQ_URL: amqp://guest:guest@localhost:5672/%2f
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Instalar toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100"
+          components: rustfmt, clippy
+
+      - name: Cache do Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: intermediario
+
+      - name: Preparar role de runtime no Postgres
+        shell: bash
+        run: |
+          docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U biblioteca -d biblioteca <<'SQL'
+          CREATE ROLE biblioteca_app LOGIN PASSWORD 'biblioteca_app';
+          GRANT CONNECT ON DATABASE biblioteca TO biblioteca_app;
+          GRANT USAGE ON SCHEMA public TO biblioteca_app;
+          ALTER DEFAULT PRIVILEGES FOR ROLE biblioteca IN SCHEMA public
+              GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO biblioteca_app;
+          ALTER DEFAULT PRIVILEGES FOR ROLE biblioteca IN SCHEMA public
+              GRANT USAGE, SELECT ON SEQUENCES TO biblioteca_app;
+          SQL
+
+      - name: Formatação
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Testes
+        run: cargo test --workspace
+
+      - name: Build de release
+        run: cargo build --release
+
+      - name: Instalar cargo-deny
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+
+      - name: Política de dependências
+        run: cargo deny check

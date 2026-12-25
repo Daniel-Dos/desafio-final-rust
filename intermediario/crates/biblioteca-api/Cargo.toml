@@ -1,0 +1,44 @@
+[package]
+name = "biblioteca-api"
+description = "API HTTP intermediária da biblioteca do desafio final do curso Let's Rust"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+argon2.workspace = true
+axum.workspace = true
+biblioteca-core.workspace = true
+chrono.workspace = true
+csv.workspace = true
+futures-lite.workspace = true
+jsonwebtoken.workspace = true
+lapin.workspace = true
+metrics.workspace = true
+metrics-exporter-prometheus.workspace = true
+rayon.workspace = true
+secrecy.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+tower.workspace = true
+
+[[bench]]
+name = "importacao"
+harness = false
+
+[lints]
+workspace = true
